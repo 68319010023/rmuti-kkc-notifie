@@ -12,7 +12,7 @@ from src.fetchers.kkc_inertia import parse_kkc_inertia_html
 from src.fetchers.rss_fetcher import parse_rss_xml
 from src.fetchers.wp_json import parse_wp_json_items
 from src.models import FilterResult, Post
-from src.notifier import build_discord_payload, build_ntfy_payload
+from src.notifier import NtfyNotifier, build_discord_payload, build_ntfy_payload
 from src.storage import SeenStore
 
 
@@ -184,6 +184,13 @@ class TestFetchersAndStorage(unittest.TestCase):
         self.assertEqual(payload["actions"][0]["label"], "เปิดประกาศ")
         self.assertEqual(payload["actions"][1]["label"], "📅 เพิ่มลงปฏิทิน")
         self.assertIn("dates=20260520%2F20260521", payload["actions"][1]["url"])
+
+        # ทดสอบกรณีเผลอวางลิงก์เต็ม https://ntfy.sh/my-topic ลงใน NTFY_TOPIC
+        n1 = NtfyNotifier("https://ntfy.sh/rmuti-ecp-test123/")
+        self.assertEqual(n1.server, "https://ntfy.sh")
+        self.assertEqual(n1.topic, "rmuti-ecp-test123")
+        n2 = NtfyNotifier("ntfy.sh/rmuti-ecp-test456")
+        self.assertEqual(n2.topic, "rmuti-ecp-test456")
 
     def test_facebook_text_cleaning_and_link_extraction(self):
         raw = "ประกาศลงทะเบียนนักศึกษา ECP\nภายในวันที่ 20 พ.ค. 69\n12\n3 comments\nLike\nComment\nShare\nถูกใจ"

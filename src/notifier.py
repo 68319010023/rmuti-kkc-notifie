@@ -4,6 +4,7 @@ import logging
 import time
 from datetime import timedelta, timezone
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
@@ -265,8 +266,19 @@ class NtfyNotifier:
     name = "ntfy.sh"
 
     def __init__(self, topic: str, server: str = "https://ntfy.sh", timeout: int = 15) -> None:
-        self.topic = (topic or "").strip().strip("/")
-        self.server = (server or "https://ntfy.sh").strip().rstrip("/")
+        raw_topic = (topic or "").strip()
+        raw_server = (server or "https://ntfy.sh").strip().rstrip("/")
+        # รองรับกรณีผู้ใช้เผลอวางลิงก์เต็ม เช่น https://ntfy.sh/my-topic ลงใน NTFY_TOPIC
+        if raw_topic.startswith(("http://", "https://")):
+            parsed_u = urlparse(raw_topic)
+            if parsed_u.scheme and parsed_u.netloc:
+                raw_server = f"{parsed_u.scheme}://{parsed_u.netloc}"
+                raw_topic = parsed_u.path.strip("/")
+        elif raw_topic.lower().startswith("ntfy.sh/"):
+            raw_topic = raw_topic[len("ntfy.sh/") :].strip("/")
+
+        self.topic = raw_topic.strip("/")
+        self.server = raw_server
         self.timeout = timeout
 
     def send(self, post: Post, result: FilterResult) -> bool:
