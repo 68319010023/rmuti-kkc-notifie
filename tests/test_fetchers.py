@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.fetchers.facebook_public import clean_facebook_text, extract_post_link
+from src.fetchers.facebook_public import (
+    clean_facebook_text,
+    extract_post_link,
+    extract_posts_from_fb_sjs_scripts,
+)
 from src.fetchers.kkc_inertia import parse_kkc_inertia_html
 from src.fetchers.rss_fetcher import parse_rss_xml
 from src.fetchers.wp_json import parse_wp_json_items
@@ -163,6 +167,72 @@ class TestFetchersAndStorage(unittest.TestCase):
             "https://www.facebook.com/ecp.eng.rmuti.ac.th/",
         )
         self.assertEqual(link, "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0123456")
+
+    def test_facebook_sjs_json_story_extraction(self):
+        fake_sjs = json.dumps(
+            {
+                "require": [
+                    [
+                        "ScheduledServerJS",
+                        "handle",
+                        None,
+                        [
+                            {
+                                "data": {
+                                    "node": {
+                                        "__typename": "Story",
+                                        "post_id": "99887766",
+                                        "wwwURL": "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0999?__cft__[0]=xyz",
+                                        "comet_sections": {
+                                            "context_layout": {
+                                                "story": {
+                                                    "comet_sections": {
+                                                        "metadata": [
+                                                            {"story": {"creation_time": 1765450000}}
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "content": {
+                                                "story": {
+                                                    "message": {
+                                                        "text": "ด่วน! นักศึกษาเทียบโอน ECP มารับตารางเรียนภายในวันที่ 15 พ.ค. 69"
+                                                    },
+                                                    "attachments": [
+                                                        {
+                                                            "media": {
+                                                                "photo_image": {
+                                                                    "uri": "https://scontent.fbkk5-1.fna.fbcdn.net/v/t39.30808-6/poster.jpg",
+                                                                    "width": 1080,
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
+                                                }
+                                            },
+                                        },
+                                    }
+                                }
+                            }
+                        ],
+                    ]
+                ]
+            },
+            ensure_ascii=False,
+        )
+        items = extract_posts_from_fb_sjs_scripts(
+            [fake_sjs],
+            fallback_url="https://www.facebook.com/ecp.eng.rmuti.ac.th/",
+            limit=5,
+        )
+        self.assertEqual(len(items), 1)
+        self.assertIn("นักศึกษาเทียบโอน ECP", items[0]["text"])
+        self.assertEqual(items[0]["url"], "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0999")
+        self.assertEqual(items[0]["creation_time"], 1765450000)
+        self.assertEqual(
+            items[0]["images"],
+            ["https://scontent.fbkk5-1.fna.fbcdn.net/v/t39.30808-6/poster.jpg"],
+        )
 
 
 if __name__ == "__main__":

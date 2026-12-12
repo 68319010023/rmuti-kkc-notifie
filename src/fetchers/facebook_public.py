@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import logging
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from src.fetchers.base import BaseFetcher, derive_title, make_stable_id
@@ -36,6 +38,8 @@ FB_UI_NOISE_LINES = {
     "เข้าสู่ระบบ",
 }
 
+POST_URL_MARKERS = ("/posts/", "/permalink/", "/photos/", "/videos/", "/reel/", "story_fbid=", "pfbid")
+
 
 def clean_facebook_text(raw_text: str) -> str:
     """Remove common Facebook button/chrome lines from scraped article innerText."""
@@ -49,7 +53,6 @@ def clean_facebook_text(raw_text: str) -> str:
         low = stripped.lower()
         if low in FB_UI_NOISE_LINES:
             continue
-        # ข้ามบรรทัดที่เป็นตัวเลขล้วนๆ หรือยอดไลก์/คอมเมนต์สั้นๆ เช่น "12", "3 comments", "5 shares", "2 ความคิดเห็น"
         if re.fullmatch(r"\d+(?:[.,]\d+)?[km]?", low):
             continue
         if re.fullmatch(r"\d+(?:[.,]\d+)?[km]?\s*(?:comments?|shares?|views?|ความคิดเห็น|แชร์|ครั้ง)", low):
@@ -62,26 +65,149 @@ def clean_facebook_text(raw_text: str) -> str:
 
 def extract_post_link(article_links: list[str], fallback_url: str) -> str:
     for href in article_links:
-        if any(
-            p in href
-            for p in ("/posts/", "/permalink/", "/photos/", "/videos/", "/reel/", "story_fbid=", "pfbid")
-        ):
+        if any(marker in href for marker in POST_URL_MARKERS):
             return href.split("?__cft__")[0].split("&__cft__")[0]
     return fallback_url
+
+
+def _extract_story_fields(node: Any) -> tuple[list[str], list[str], list[int], list[str]]:
+    """Walk a Facebook GraphQL Story subtree to pull caption texts, post URLs, creation_times, and images."""
+    texts: list[str] = []
+    urls: list[str] = []
+    times: list[int] = []
+    images: list[str] = []
+
+    stack: list[Any] = [node]
+    visited = 0
+    while stack and visited < 4000:
+        cur = stack.pop()
+        visited += 1
+        if isinstance(cur, dict):
+            # 1) ข้อความแคปชันหลักใน Story ("message": {"text": "..."})
+            msg = cur.get("message")
+            if isinstance(msg, dict) and isinstance(msg.get("text"), str):
+                t = msg["text"].strip()
+                if len(t) >= 15 and t not in texts:
+                    texts.append(t)
+
+            # 2) ลิงก์โพสต์จริง
+            for url_key in ("wwwURL", "permalink_url", "url"):
+                u = cur.get(url_key)
+                if isinstance(u, str) and "facebook.com" in u and any(m in u for m in POST_URL_MARKERS):
+                    clean_u = u.split("?__cft__")[0].split("&__cft__")[0]
+                    if clean_u not in urls:
+                        urls.append(clean_u)
+
+            # 3) เวลาโพสต์ (Unix timestamp)
+            ct = cur.get("creation_time")
+            if isinstance(ct, int) and 1500000000 <= ct <= 2500000000:
+                times.append(ct)
+
+            # 4) รูปภาพประกอบโพสต์
+            for img_key in ("photo_image", "viewer_image", "image"):
+                img_obj = cur.get(img_key)
+                if isinstance(img_obj, dict):
+                    uri = img_obj.get("uri")
+                    w = img_obj.get("width") or 0
+                    if (
+                        isinstance(uri, str)
+                        and "scontent" in uri
+                        and "emoji.php" not in uri
+                        and (w == 0 or w >= 200)
+                        and uri not in images
+                    ):
+                        images.append(uri)
+
+            for k, v in cur.items():
+                # ไม่ลงลึกเข้า comments/feedback เพื่อไม่เอาคอมเมนต์คนอื่นมาปนกับแคปชันโพสต์
+                if k in ("feedback", "comments", "comment_rendering_instance", "top_reactions", "reactors"):
+                    continue
+                if isinstance(v, (dict, list)):
+                    stack.append(v)
+        elif isinstance(cur, list):
+            for item in cur:
+                if isinstance(item, (dict, list)):
+                    stack.append(item)
+
+    return texts, urls, times, images
+
+
+def extract_posts_from_fb_sjs_scripts(
+    script_texts: list[str],
+    fallback_url: str,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """
+    Parse embedded Facebook Comet/Relay SSR JSON (<script type="application/json">)
+    to extract public posts with full text, creation_time, permalink, and images.
+    """
+    extracted: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+
+    for raw in script_texts:
+        if not raw or ("creation_time" not in raw and "comet_sections" not in raw and "wwwURL" not in raw):
+            continue
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+
+        # ค้นหา Story / Feed node ระดับบนสุดของแต่ละโพสต์
+        stack: list[Any] = [parsed]
+        while stack:
+            cur = stack.pop()
+            if isinstance(cur, dict):
+                is_story = (
+                    cur.get("__typename") == "Story"
+                    or ("comet_sections" in cur and ("post_id" in cur or "id" in cur or "wwwURL" in cur))
+                    or ("post_id" in cur and ("message" in cur or "comet_sections" in cur or "attachments" in cur))
+                )
+                if is_story:
+                    texts, urls, times, images = _extract_story_fields(cur)
+                    if texts:
+                        # เลือกข้อความหลัก (ถ้ามีหลายก้อน เช่น แชร์โพสต์ ให้รวมแบบไม่ซ้ำ)
+                        unique_texts = list(dict.fromkeys(texts))
+                        full_text = "\n\n".join(unique_texts).strip()
+                        post_url = urls[0] if urls else fallback_url
+                        creation_time = max(times) if times else None
+                        dedup_key = post_url if post_url != fallback_url else full_text[:140]
+                        if dedup_key not in seen_keys:
+                            seen_keys.add(dedup_key)
+                            extracted.append(
+                                {
+                                    "text": full_text,
+                                    "url": post_url,
+                                    "creation_time": creation_time,
+                                    "images": images[:4],
+                                }
+                            )
+                    # ไม่ลงซ้ำเข้า story ลูกที่เพิ่งดึงไปแล้ว
+                    continue
+
+                for v in cur.values():
+                    if isinstance(v, (dict, list)):
+                        stack.append(v)
+            elif isinstance(cur, list):
+                for item in cur:
+                    if isinstance(item, (dict, list)):
+                        stack.append(item)
+
+    # เรียงจากโพสต์ใหม่สุดไปเก่าสุด
+    extracted.sort(key=lambda x: x.get("creation_time") or 0, reverse=True)
+    return extracted[:limit]
 
 
 class FacebookPublicFetcher(BaseFetcher):
     """
     Best-effort public Facebook Page scraper using Playwright Chromium (No Facebook API, No AI).
 
-    หมายเหตุ:
-    - ใช้ได้ฟรี 100% ไม่ต้องมี API Key
-    - หาก Facebook แสดงหน้าล็อกอิน (login wall) บน Cloud IP จะแจ้งเตือนใน log แล้วข้ามอย่างปลอดภัย
-      ไม่ทำให้การดึงข่าวจากเว็บไซต์หลักล่ม
+    ใช้ 2 ชั้นร่วมกันเพื่อให้ดึงโพสต์จากเพจสาธารณะได้ครบที่สุด:
+    1) แกะข้อมูลโพสต์จาก Relay/Comet SSR JSON (<script type="application/json">) ที่ Facebook ส่งมากับหน้าเพจ
+       (ได้ข้อความเต็มไม่โดนตัด "ดูเพิ่มเติม" + เวลาโพสต์จริง + ลิงก์โพสต์ + รูปโปสเตอร์)
+    2) ดึงจาก DOM จริง (div[role="article"] / data-ad-preview / feed) เป็นตัวเสริม
     """
 
     def _dismiss_popups(self, page: Any) -> None:
-        # 1) ปิดป๊อปอัปคุกกี้ (มักขึ้นเมื่อรันบน GitHub Actions US/EU)
         cookie_selectors = (
             'button:has-text("Decline optional cookies")',
             'button:has-text("Allow all cookies")',
@@ -99,7 +225,6 @@ class FacebookPublicFetcher(BaseFetcher):
             except Exception:
                 pass
 
-        # 2) ปิดป๊อปอัปขอเข้าสู่ระบบของ Facebook
         close_selectors = (
             'div[role="dialog"] div[aria-label="Close"]',
             'div[role="dialog"] div[aria-label="ปิด"]',
@@ -112,14 +237,24 @@ class FacebookPublicFetcher(BaseFetcher):
                 if btn.is_visible(timeout=1000):
                     btn.click()
                     page.wait_for_timeout(800)
-                    return
+                    break
             except Exception:
                 pass
 
-        # 3) ลองกดปุ่ม Escape เผื่อปิด dialog ได้
         try:
             page.keyboard.press("Escape")
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(400)
+        except Exception:
+            pass
+
+        # หากยังมีป๊อปอัปล็อกอินค้างบังหน้าจอ ให้ซ่อนออกเพื่อให้เลื่อนโหลดฟีดได้
+        try:
+            page.evaluate(
+                """() => {
+                    document.querySelectorAll('div[role="dialog"]').forEach(d => d.remove());
+                    document.body.style.overflow = 'auto';
+                }"""
+            )
         except Exception:
             pass
 
@@ -149,7 +284,7 @@ class FacebookPublicFetcher(BaseFetcher):
                 context = browser.new_context(
                     locale="th-TH",
                     timezone_id="Asia/Bangkok",
-                    viewport={"width": 1280, "height": 2000},
+                    viewport={"width": 1280, "height": 2200},
                     user_agent=(
                         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                         "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -162,9 +297,8 @@ class FacebookPublicFetcher(BaseFetcher):
 
                 self._dismiss_popups(page)
 
-                # เลื่อนลงเพื่อให้ Facebook โหลดโพสต์เพิ่มเติม
                 for _ in range(3):
-                    page.mouse.wheel(0, 1500)
+                    page.mouse.wheel(0, 1600)
                     page.wait_for_timeout(1500)
 
                 page_title = ""
@@ -177,15 +311,19 @@ class FacebookPublicFetcher(BaseFetcher):
                 logger.info("[%s] เปิดหน้า Facebook แล้ว: title=%r | url=%s", self.source_id, page_title, page.url)
 
                 if "/login" in current_url or "checkpoint" in current_url:
-                    logger.warning(
-                        "[%s] Facebook บังคับล็อกอิน (%s) — ข้ามรอบนี้ไปก่อน",
-                        self.source_id,
-                        page.url,
-                    )
+                    logger.warning("[%s] Facebook บังคับล็อกอิน (%s) — ข้ามรอบนี้ไปก่อน", self.source_id, page.url)
                     browser.close()
                     return []
 
-                # ลองกด "ดูเพิ่มเติม" / "See more" บนโพสต์ที่มองเห็น
+                # 1) ดึง <script type="application/json"> (Relay SSR JSON) ก่อน — ได้โพสต์เต็ม + เวลาจริง
+                sjs_scripts: list[str] = page.evaluate(
+                    """() => Array.from(document.querySelectorAll('script[type="application/json"]'))
+                        .map(s => s.textContent || '')
+                        .filter(t => t.length > 200)"""
+                )
+                sjs_items = extract_posts_from_fb_sjs_scripts(sjs_scripts, fallback_url=url, limit=limit)
+
+                # 2) ลองกด "ดูเพิ่มเติม" / "See more" และดึงจาก DOM ควบคู่กันเป็นตัวเสริม
                 for more_text in ("ดูเพิ่มเติม", "See more"):
                     try:
                         buttons = page.locator(f'div[role="article"] div[role="button"]:has-text("{more_text}")')
@@ -200,8 +338,7 @@ class FacebookPublicFetcher(BaseFetcher):
                     except Exception:
                         pass
 
-                # ดึงโพสต์จาก div[role="article"] หรือ fallback เป็น data-ad-preview="message"
-                raw_articles: list[dict[str, Any]] = page.evaluate(
+                dom_data: dict[str, Any] = page.evaluate(
                     """(maxCount) => {
                         const extractFromNode = (node) => {
                             const msgNode =
@@ -218,9 +355,18 @@ class FacebookPublicFetcher(BaseFetcher):
                             return {text, links, imgs};
                         };
 
-                        let nodes = Array.from(document.querySelectorAll('div[role="article"]'));
+                        const articleNodes = Array.from(document.querySelectorAll('div[role="article"]'));
+                        const msgNodes = Array.from(document.querySelectorAll('[data-ad-preview="message"], [data-ad-comet-preview="message"]'));
+                        let nodes = articleNodes.length > 0 ? articleNodes : msgNodes;
+
+                        // fallback เพิ่มเติม: บางเพจสาธารณะใส่โพสต์ใน div[data-pagelet*="ProfileTimeline"] หรือ div[role="feed"]
                         if (nodes.length === 0) {
-                            nodes = Array.from(document.querySelectorAll('[data-ad-preview="message"], [data-ad-comet-preview="message"]'));
+                            const feed = document.querySelector('[data-pagelet*="ProfileTimeline"], div[role="feed"], div[role="main"]');
+                            if (feed) {
+                                nodes = Array.from(feed.querySelectorAll('div[dir="auto"]'))
+                                    .filter(el => (el.innerText || '').trim().length >= 35)
+                                    .map(el => el.closest('div[class]') || el);
+                            }
                         }
 
                         const results = [];
@@ -230,34 +376,82 @@ class FacebookPublicFetcher(BaseFetcher):
                             results.push(item);
                             if (results.length >= maxCount) break;
                         }
-                        return results;
+                        return {
+                            articlesCount: articleNodes.length,
+                            msgCount: msgNodes.length,
+                            bodyLen: (document.body.innerText || '').length,
+                            items: results,
+                        };
                     }""",
                     limit,
                 )
                 browser.close()
 
-            if not raw_articles:
-                logger.warning(
-                    "[%s] ไม่พบโพสต์สาธารณะจาก %s (Facebook อาจซ่อนโพสต์บน IP ของ Cloud นี้)",
-                    self.source_id,
-                    url,
-                )
-                return []
+            logger.info(
+                "[%s] สรุปการแกะหน้า FB: sjs_posts=%d | dom_posts=%d (sjs_scripts=%d, articles=%d, msgNodes=%d, bodyLen=%d)",
+                self.source_id,
+                len(sjs_items),
+                len(dom_data.get("items") or []),
+                len(sjs_scripts),
+                dom_data.get("articlesCount", 0),
+                dom_data.get("msgCount", 0),
+                dom_data.get("bodyLen", 0),
+            )
 
             seen_snippets: set[str] = set()
-            for art in raw_articles:
+            seen_urls: set[str] = set()
+
+            # ใส่ผลจาก SJS JSON ก่อน (แม่นกว่า + มีเวลาโพสต์จริง)
+            for item in sjs_items:
+                cleaned = clean_facebook_text(item.get("text", ""))
+                if len(cleaned) < 15:
+                    continue
+                post_url = item.get("url") or url
+                snippet_key = cleaned[:140]
+                if snippet_key in seen_snippets or (post_url != url and post_url in seen_urls):
+                    continue
+                seen_snippets.add(snippet_key)
+                if post_url != url:
+                    seen_urls.add(post_url)
+
+                pub_dt = (
+                    datetime.fromtimestamp(item["creation_time"], tz=timezone.utc)
+                    if item.get("creation_time")
+                    else None
+                )
+                stable_key = post_url if post_url != url else cleaned[:180]
+                posts.append(
+                    Post(
+                        id=make_stable_id(self.source_id, stable_key),
+                        source_id=self.source_id,
+                        source_name=self.source_name,
+                        source_scope=self.source_scope,
+                        title=derive_title("", cleaned),
+                        body=cleaned,
+                        url=post_url,
+                        published_at=pub_dt,
+                        category="Facebook Page",
+                        images=item.get("images") or [],
+                    )
+                )
+
+            # เติมส่วนที่เจอเพิ่มใน DOM (ถ้ายังไม่ซ้ำกับ SJS)
+            for art in dom_data.get("items") or []:
+                if len(posts) >= limit:
+                    break
                 cleaned = clean_facebook_text(art.get("text", ""))
                 if len(cleaned) < 20:
                     continue
+                post_url = extract_post_link(art.get("links", []), url)
                 snippet_key = cleaned[:140]
-                if snippet_key in seen_snippets:
+                if snippet_key in seen_snippets or (post_url != url and post_url in seen_urls):
                     continue
                 seen_snippets.add(snippet_key)
+                if post_url != url:
+                    seen_urls.add(post_url)
 
-                post_url = extract_post_link(art.get("links", []), url)
                 images = list(dict.fromkeys(art.get("imgs", [])))
                 stable_key = post_url if post_url != url else cleaned[:180]
-
                 posts.append(
                     Post(
                         id=make_stable_id(self.source_id, stable_key),
@@ -271,6 +465,13 @@ class FacebookPublicFetcher(BaseFetcher):
                         category="Facebook Page",
                         images=images[:4],
                     )
+                )
+
+            if not posts:
+                logger.warning(
+                    "[%s] ไม่พบโพสต์สาธารณะจาก %s (Facebook อาจซ่อนโพสต์บน IP ของ Cloud นี้)",
+                    self.source_id,
+                    url,
                 )
         except Exception as exc:
             logger.warning("[%s] ดึงหน้า Facebook %s ไม่สำเร็จ: %s", self.source_id, url, exc)
