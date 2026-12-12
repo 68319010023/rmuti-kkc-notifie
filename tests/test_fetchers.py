@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from src.fetchers.facebook_public import clean_facebook_text, extract_post_link
 from src.fetchers.kkc_inertia import parse_kkc_inertia_html
 from src.fetchers.rss_fetcher import parse_rss_xml
 from src.fetchers.wp_json import parse_wp_json_items
@@ -145,6 +146,23 @@ class TestFetchersAndStorage(unittest.TestCase):
         self.assertIn("<@123456789>", payload["content"])
         self.assertEqual(payload["embeds"][0]["color"], 0xE74C3C)
         self.assertEqual(payload["embeds"][0]["image"]["url"], "https://example.com/poster.jpg")
+
+    def test_facebook_text_cleaning_and_link_extraction(self):
+        raw = "ประกาศลงทะเบียนนักศึกษา ECP\nภายในวันที่ 20 พ.ค. 69\n12\n3 comments\nLike\nComment\nShare\nถูกใจ"
+        cleaned = clean_facebook_text(raw)
+        self.assertIn("ประกาศลงทะเบียนนักศึกษา ECP", cleaned)
+        self.assertNotIn("Like", cleaned)
+        self.assertNotIn("3 comments", cleaned)
+        self.assertNotIn("ถูกใจ", cleaned)
+
+        link = extract_post_link(
+            [
+                "https://www.facebook.com/ecp.eng.rmuti.ac.th/",
+                "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0123456?__cft__[0]=abc",
+            ],
+            "https://www.facebook.com/ecp.eng.rmuti.ac.th/",
+        )
+        self.assertEqual(link, "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0123456")
 
 
 if __name__ == "__main__":

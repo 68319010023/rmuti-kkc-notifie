@@ -106,34 +106,34 @@ sources:
     min_score: 0
     enabled: true
 
-  # 8) [ทางเลือกเสริม] ดึงหน้าเพจ Facebook สาธารณะโดยตรงด้วย Playwright (ไม่ต้องใช้เว็บ RSS)
-  #    เหมาะสำหรับรันบนเครื่องคอมตัวเอง หรือเปิดทดลองบน GitHub Actions (หากโดน FB บล็อกจะข้ามให้อัตโนมัติ)
+  # 8) ดึงหน้าเพจ Facebook สาธารณะโดยตรงด้วย Playwright (ไม่ต้องใช้เว็บ RSS / ไม่ใช้ AI)
+  #    หาก Facebook บล็อก IP ของ GitHub Actions บางรอบ โค้ดจะข้ามอย่างปลอดภัยไม่ทำให้ระบบล่ม
   - id: fb_rmutikkc_direct
-    name: "Facebook มทร.อีสาน วิทยาเขตขอนแก่น (Direct)"
+    name: "Facebook มทร.อีสาน วิทยาเขตขอนแก่น"
     type: facebook_public
     scope: campus
     url: "https://www.facebook.com/Rmutikhonkaen"
     limit: 8
     min_score: 4
-    enabled: false
+    enabled: true
 
   - id: fb_eng_kkc_direct
-    name: "Facebook คณะวิศวกรรมศาสตร์ มทร.ขอนแก่น (Direct)"
+    name: "Facebook คณะวิศวกรรมศาสตร์ มทร.ขอนแก่น"
     type: facebook_public
     scope: faculty
     url: "https://www.facebook.com/eng.rmuti.kkc"
     limit: 8
     min_score: 3
-    enabled: false
+    enabled: true
 
   - id: fb_ecp_kkc_direct
-    name: "Facebook สาขาวิศวกรรมคอมพิวเตอร์ ECP (Direct)"
+    name: "Facebook สาขาวิศวกรรมคอมพิวเตอร์ (ECP)"
     type: facebook_public
     scope: department
     url: "https://www.facebook.com/ecp.eng.rmuti.ac.th/"
     limit: 8
     min_score: 0
-    enabled: false
+    enabled: true
 
 # ------------------------------------------------------------------------------
 # กฎการคัดกรองแบบ Rule-Based (ปรับเพิ่ม/ลดคำได้เองตลอด)
