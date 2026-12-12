@@ -1,0 +1,151 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.fetchers.kkc_inertia import parse_kkc_inertia_html
+from src.fetchers.rss_fetcher import parse_rss_xml
+from src.fetchers.wp_json import parse_wp_json_items
+from src.models import FilterResult, Post
+from src.notifier import build_discord_payload
+from src.storage import SeenStore
+
+
+class TestFetchersAndStorage(unittest.TestCase):
+    def test_kkc_inertia_parser(self):
+        inertia_payload = {
+            "component": "NewsIndex",
+            "props": {
+                "items": [
+                    {
+                        "title": "ตารางสอบกลางภาคเรียนที่ 2 /2569",
+                        "href": "/news-details/midterm-2-2569",
+                        "image": "https://web.kkc.rmuti.ac.th/uploads/sample.jpg",
+                        "category": "ข่าวประชาสัมพันธ์",
+                        "publishedAt": "2026-11-30T04:34:11+00:00",
+                        "excerpt": "ประกาศตารางสอบสำหรับนักศึกษาทุกคณะ",
+                    }
+                ]
+            },
+        }
+        html = f'<html><body><script data-page="app" type="application/json">{json.dumps(inertia_payload, ensure_ascii=False)}</script></body></html>'
+        posts = parse_kkc_inertia_html(
+            html_text=html,
+            base_url="https://web.kkc.rmuti.ac.th/news",
+            source_id="kkc_web_pr",
+            source_name="เว็บ มทร.ขอนแก่น",
+            source_scope="campus",
+        )
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0].url, "https://web.kkc.rmuti.ac.th/news-details/midterm-2-2569")
+        self.assertEqual(posts[0].category, "ข่าวประชาสัมพันธ์")
+        self.assertEqual(posts[0].images, ["https://web.kkc.rmuti.ac.th/uploads/sample.jpg"])
+
+    def test_wp_json_parser_handles_empty_title_and_strips_emoji_img(self):
+        wp_items = [
+            {
+                "id": 10200,
+                "date": "2026-12-10T10:00:00",
+                "link": "https://www.eng.rmuti.ac.th/2019/?p=10200",
+                "title": {"rendered": ""},
+                "content": {
+                    "rendered": (
+                        "<p>ประกาศลงทะเบียนเรียน นักศึกษาเทียบโอน วิศวกรรมคอมพิวเตอร์</p>"
+                        '<img src="https://static.xx.fbcdn.net/images/emoji.php/v9/t8d/1/16/2699.png" />'
+                        '<img src="https://www.eng.rmuti.ac.th/2019/wp-content/uploads/2026/12/poster.jpg" />'
+                    )
+                },
+                "categories": [35],
+            }
+        ]
+        posts = parse_wp_json_items(
+            items=wp_items,
+            source_id="eng_web",
+            source_name="เว็บคณะวิศวฯ",
+            source_scope="faculty",
+            category_map={35: "ข่าวประชาสัมพันธ์"},
+        )
+        self.assertEqual(len(posts), 1)
+        self.assertIn("ประกาศลงทะเบียนเรียน", posts[0].title)
+        self.assertEqual(
+            posts[0].images,
+            ["https://www.eng.rmuti.ac.th/2019/wp-content/uploads/2026/12/poster.jpg"],
+        )
+        self.assertEqual(posts[0].category, "ข่าวประชาสัมพันธ์")
+
+    def test_rss_parser_rss2_with_media(self):
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Facebook Page</title>
+            <item>
+              <title>แจ้งกำหนดการปฐมนิเทศนักศึกษาใหม่ เทียบโอน</title>
+              <link>https://www.facebook.com/eng.rmuti.kkc/posts/12345</link>
+              <pubDate>Fri, 11 Dec 2026 08:00:00 +0700</pubDate>
+              <description><![CDATA[<p>ลงทะเบียนเข้าร่วมกิจกรรมวันที่ 15 พ.ค. 69</p><img src="https://example.com/p1.jpg" />]]></description>
+              <media:content url="https://example.com/p2.jpg" medium="image" />
+            </item>
+          </channel>
+        </rss>"""
+        posts = parse_rss_xml(xml, "fb_eng_kkc_rss", "FB คณะวิศวฯ", "faculty")
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0].url, "https://www.facebook.com/eng.rmuti.kkc/posts/12345")
+        self.assertIn("https://example.com/p2.jpg", posts[0].images)
+        self.assertIn("https://example.com/p1.jpg", posts[0].images)
+
+    def test_seen_store_deduplicates_across_sources_by_url(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = SeenStore(Path(tmpdir) / "seen.json")
+            p1 = Post(
+                id="kkc_web_pr:aaa",
+                source_id="kkc_web_pr",
+                source_name="PR",
+                source_scope="campus",
+                title="ตารางสอบกลางภาคเรียนที่ 2 /2569 สำหรับนักศึกษา",
+                body="รายละเอียด",
+                url="https://web.kkc.rmuti.ac.th/news-details/same-post",
+            )
+            p2 = Post(
+                id="kkc_web_all:bbb",
+                source_id="kkc_web_all",
+                source_name="ALL",
+                source_scope="campus",
+                title="ตารางสอบกลางภาคเรียนที่ 2 /2569 สำหรับนักศึกษา",
+                body="รายละเอียด",
+                url="https://web.kkc.rmuti.ac.th/news-details/same-post",
+            )
+            self.assertFalse(store.is_seen(p1))
+            store.mark_seen(p1)
+            store.save()
+
+            reloaded = SeenStore(Path(tmpdir) / "seen.json")
+            self.assertTrue(reloaded.is_seen(p2))
+
+    def test_discord_payload_urgent_mentions_user(self):
+        post = Post(
+            id="x:1",
+            source_id="fb_eng_kkc_rss",
+            source_name="Facebook คณะวิศวกรรมศาสตร์",
+            source_scope="faculty",
+            title="ด่วน! ปิดระบบลงทะเบียนคืนนี้",
+            body="รีบลงทะเบียนภายในวันที่ 15 พ.ค. 69",
+            url="https://www.facebook.com/eng.rmuti.kkc/posts/999",
+            images=["https://example.com/poster.jpg"],
+        )
+        res = FilterResult(
+            is_relevant=True,
+            score=9,
+            threshold=3,
+            urgency="HIGH",
+            matched_topics=["ลงทะเบียนเรียน / วิชาการ"],
+            matched_keywords=["ด่วน", "ลงทะเบียน"],
+            extracted_dates=["ภายในวันที่ 15 พ.ค. 69"],
+        )
+        payload = build_discord_payload(post, res, mention_user_id="123456789")
+        self.assertIn("<@123456789>", payload["content"])
+        self.assertEqual(payload["embeds"][0]["color"], 0xE74C3C)
+        self.assertEqual(payload["embeds"][0]["image"]["url"], "https://example.com/poster.jpg")
+
+
+if __name__ == "__main__":
+    unittest.main()

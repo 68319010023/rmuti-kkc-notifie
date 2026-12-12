@@ -1,0 +1,6 @@
+# Optional: สำหรับดึงหน้าเพจ Facebook สาธารณะโดยตรงด้วยเบราว์เซอร์จำลอง (Playwright)
+playwright>=1.45.0
+
+# Optional: สำหรับอ่านข้อความภาษาไทยจากรูปโปสเตอร์ประชาสัมพันธ์ (ต้องลง Tesseract OCR บนเครื่อง/Runner ด้วย)
+pytesseract>=0.3.10
+Pillow>=10.3.0
