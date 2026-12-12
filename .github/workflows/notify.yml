@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "โหมดการทำงาน (normal = ปกติ, dry_run = ทดสอบไม่ส่ง, init_seen = บันทึกโพสต์เก่าไม่ส่ง, test_discord = ทดสอบส่ง Discord)"
+        description: "โหมดการทำงาน (normal = ปกติ, dry_run = ทดสอบไม่ส่ง, init_seen = บันทึกโพสต์เก่าไม่ส่ง, test_notify = ทดสอบส่ง Discord & ntfy.sh)"
         required: false
         default: "normal"
         type: choice
@@ -15,6 +15,7 @@ on:
           - normal
           - dry_run
           - init_seen
+          - test_notify
           - test_discord
 
 permissions:
@@ -67,13 +68,15 @@ jobs:
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION_USER_ID: ${{ secrets.DISCORD_MENTION_USER_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
           FB_RMUTIKKC_RSS_URL: ${{ secrets.FB_RMUTIKKC_RSS_URL }}
           FB_ENG_KKC_RSS_URL: ${{ secrets.FB_ENG_KKC_RSS_URL }}
           FB_ECP_KKC_RSS_URL: ${{ secrets.FB_ECP_KKC_RSS_URL }}
         run: |
           MODE="${{ github.event.inputs.mode || 'normal' }}"
-          if [ "$MODE" = "test_discord" ]; then
-            python -m src.main --test-discord
+          if [ "$MODE" = "test_notify" ] || [ "$MODE" = "test_discord" ]; then
+            python -m src.main --test-notify
           elif [ "$MODE" = "dry_run" ]; then
             python -m src.main --dry-run --ignore-seen -v
           elif [ "$MODE" = "init_seen" ]; then
@@ -83,7 +86,7 @@ jobs:
           fi
 
       - name: Commit updated seen_posts.json
-        if: ${{ (github.event.inputs.mode || 'normal') != 'dry_run' && (github.event.inputs.mode || 'normal') != 'test_discord' }}
+        if: ${{ (github.event.inputs.mode || 'normal') != 'dry_run' && (github.event.inputs.mode || 'normal') != 'test_discord' && (github.event.inputs.mode || 'normal') != 'test_notify' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

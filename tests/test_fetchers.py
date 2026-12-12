@@ -12,7 +12,7 @@ from src.fetchers.kkc_inertia import parse_kkc_inertia_html
 from src.fetchers.rss_fetcher import parse_rss_xml
 from src.fetchers.wp_json import parse_wp_json_items
 from src.models import FilterResult, Post
-from src.notifier import build_discord_payload
+from src.notifier import build_discord_payload, build_ntfy_payload
 from src.storage import SeenStore
 
 
@@ -150,6 +150,40 @@ class TestFetchersAndStorage(unittest.TestCase):
         self.assertIn("<@123456789>", payload["content"])
         self.assertEqual(payload["embeds"][0]["color"], 0xE74C3C)
         self.assertEqual(payload["embeds"][0]["image"]["url"], "https://example.com/poster.jpg")
+        # ตรวจว่ามีปุ่ม 1-click เพิ่มลง Google Calendar ในฟิลด์วันที่
+        date_fields = [f for f in payload["embeds"][0]["fields"] if "วันที่" in f["name"]]
+        self.assertEqual(len(date_fields), 1)
+        self.assertIn("https://calendar.google.com/calendar/render?", date_fields[0]["value"])
+        self.assertIn("20260515%2F20260516", date_fields[0]["value"])
+
+    def test_ntfy_payload_utf8_and_action_buttons(self):
+        post = Post(
+            id="x:2",
+            source_id="fb_ecp_kkc_direct",
+            source_name="Facebook สาขาวิศวกรรมคอมพิวเตอร์ (ECP)",
+            source_scope="department",
+            title="ด่วน! ปฐมนิเทศนักศึกษาเทียบโอน ECP",
+            body="เข้าร่วมวันที่ 20 พฤษภาคม 2569 เวลา 09.00 น.",
+            url="https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/123",
+            images=["https://example.com/ecp_poster.jpg"],
+        )
+        res = FilterResult(
+            is_relevant=True,
+            score=10,
+            threshold=0,
+            urgency="HIGH",
+            matched_topics=["🎯 วิศวะคอม (ECP) / เทียบโอน"],
+            matched_keywords=["ด่วน", "เทียบโอน", "ECP"],
+            extracted_dates=["วันที่ 20 พฤษภาคม 2569 เวลา 09.00 น."],
+        )
+        payload = build_ntfy_payload("rmuti-ecp-secret-topic", post, res)
+        self.assertEqual(payload["topic"], "rmuti-ecp-secret-topic")
+        self.assertEqual(payload["priority"], 5)
+        self.assertEqual(payload["attach"], "https://example.com/ecp_poster.jpg")
+        self.assertEqual(len(payload["actions"]), 2)
+        self.assertEqual(payload["actions"][0]["label"], "เปิดประกาศ")
+        self.assertEqual(payload["actions"][1]["label"], "📅 เพิ่มลงปฏิทิน")
+        self.assertIn("dates=20260520%2F20260521", payload["actions"][1]["url"])
 
     def test_facebook_text_cleaning_and_link_extraction(self):
         raw = "ประกาศลงทะเบียนนักศึกษา ECP\nภายในวันที่ 20 พ.ค. 69\n12\n3 comments\nLike\nComment\nShare\nถูกใจ"

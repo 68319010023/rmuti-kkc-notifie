@@ -42,11 +42,19 @@
 
 | ชื่อ Secret | จำเป็นไหม | ค่าที่ใส่ |
 | :--- | :---: | :--- |
-| `DISCORD_WEBHOOK_URL` | จำเป็น | ลิงก์ Webhook ที่คัดลอกมาจากขั้นที่ 1 |
-| `FB_RMUTIKKC_RSS_URL` | แนะนำ | ลิงก์ RSS ของเพจ `https://www.facebook.com/Rmutikhonkaen` |
-| `FB_ENG_KKC_RSS_URL` | แนะนำ | ลิงก์ RSS ของเพจ `https://www.facebook.com/eng.rmuti.kkc` |
-| `FB_ECP_KKC_RSS_URL` | แนะนำมาก | ลิงก์ RSS ของเพจสาขา `https://www.facebook.com/ecp.eng.rmuti.ac.th/` |
+| `DISCORD_WEBHOOK_URL` | ใส่ถ้าใช้ Discord | ลิงก์ Webhook ของห้อง Discord |
+| `NTFY_TOPIC` | ใส่ถ้าใช้ ntfy.sh | ชื่อ Topic ลับสำหรับแอปมือถือ **ntfy** (ตั้งแบบเดายาก เช่น `rmuti-ecp-x9k4m2`) |
+| `NTFY_SERVER` | ตัวเลือก | ค่าเริ่มต้นคือ `https://ntfy.sh` (ไม่ต้องใส่ก็ได้) |
+| `FB_RMUTIKKC_RSS_URL` | ตัวเลือก | ลิงก์ RSS ของเพจ `https://www.facebook.com/Rmutikhonkaen` |
+| `FB_ENG_KKC_RSS_URL` | ตัวเลือก | ลิงก์ RSS ของเพจ `https://www.facebook.com/eng.rmuti.kkc` |
+| `FB_ECP_KKC_RSS_URL` | ตัวเลือก | ลิงก์ RSS ของเพจสาขา `https://www.facebook.com/ecp.eng.rmuti.ac.th/` |
 | `DISCORD_MENTION_USER_ID` | ตัวเลือก | Discord User ID ของนาย (ให้บอทแท็ก `<@ID>` เมื่อมีประกาศ **🚨 ด่วน**) |
+
+> **วิธีใช้แจ้งเตือนมือถือตรงๆ ด้วย ntfy.sh (ฟรี ไม่ต้องสมัครบัญชี + มีปุ่ม 1 คลิกเพิ่มลง Google Calendar):**
+> 1. โหลดแอป **ntfy** บน Android (Play Store) หรือ iOS (App Store)
+> 2. กดปุ่ม **`+`** แล้วตั้งชื่อ Topic แบบส่วนตัวที่คนอื่นเดาไม่ได้ (เช่น `rmuti-kkc-ecp-7x9m2q`) ➔ กด **Subscribe**
+> 3. นำชื่อ Topic นั้นไปใส่ใน GitHub Secret ชื่อ `NTFY_TOPIC`
+> 4. ทดสอบกด **Run workflow ➔ `test_notify`** ➔ แจ้งเตือนจะเด้งเข้ามือถือพร้อมปุ่ม **"เปิดประกาศ"** และ **"📅 เพิ่มลงปฏิทิน"** ทันที!
 
 > **วิธีสร้างลิงก์ RSS สำหรับเพจ Facebook (เพื่อให้ GitHub Actions ดึงได้นิ่งๆ ไม่โดนบล็อก):**
 > - นำลิงก์ `https://www.facebook.com/Rmutikhonkaen` และ `https://www.facebook.com/eng.rmuti.kkc` ไปแปลงเป็น RSS Feed ผ่านบริการอย่าง [FetchRSS](https://fetchrss.com/), [RSS.app](https://rss.app/) หรือ RSS-Bridge
