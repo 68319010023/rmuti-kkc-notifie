@@ -139,12 +139,29 @@ def extract_posts_from_fb_sjs_scripts(
 ) -> list[dict[str, Any]]:
     """
     Parse embedded Facebook Comet/Relay SSR JSON (<script type="application/json">)
-    to extract public posts with full text, creation_time, permalink, and images.
+    and /api/graphql/ NDJSON responses to extract public posts with full text,
+    creation_time, permalink, and images.
     """
     extracted: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
 
+    # แตก NDJSON (ตอบกลับจาก /api/graphql/ มักมีหลาย JSON คั่นด้วยขึ้นบรรทัดใหม่)
+    json_chunks: list[str] = []
     for raw in script_texts:
+        if not raw:
+            continue
+        stripped = raw.strip()
+        if stripped.startswith("for (;;);"):
+            stripped = stripped[len("for (;;);") :].strip()
+        if "\n" in stripped and stripped.startswith("{"):
+            for line in stripped.splitlines():
+                line = line.strip()
+                if line.startswith("{"):
+                    json_chunks.append(line)
+        else:
+            json_chunks.append(stripped)
+
+    for raw in json_chunks:
         if not raw or ("creation_time" not in raw and "comet_sections" not in raw and "wwwURL" not in raw):
             continue
         try:
@@ -152,20 +169,19 @@ def extract_posts_from_fb_sjs_scripts(
         except json.JSONDecodeError:
             continue
 
-        # ค้นหา Story / Feed node ระดับบนสุดของแต่ละโพสต์
+        # ค้นหา Story / Feed node ของแต่ละโพสต์ โดยไม่ข้าม container ที่มี edges/nodes
         stack: list[Any] = [parsed]
         while stack:
             cur = stack.pop()
             if isinstance(cur, dict):
-                is_story = (
+                has_feed_children = any(k in cur for k in ("edges", "timeline_list_feed_units", "feed_units"))
+                is_story = not has_feed_children and (
                     cur.get("__typename") == "Story"
-                    or ("comet_sections" in cur and ("post_id" in cur or "id" in cur or "wwwURL" in cur))
                     or ("post_id" in cur and ("message" in cur or "comet_sections" in cur or "attachments" in cur))
                 )
                 if is_story:
                     texts, urls, times, images = _extract_story_fields(cur)
                     if texts:
-                        # เลือกข้อความหลัก (ถ้ามีหลายก้อน เช่น แชร์โพสต์ ให้รวมแบบไม่ซ้ำ)
                         unique_texts = list(dict.fromkeys(texts))
                         full_text = "\n\n".join(unique_texts).strip()
                         post_url = urls[0] if urls else fallback_url
@@ -181,7 +197,6 @@ def extract_posts_from_fb_sjs_scripts(
                                     "images": images[:4],
                                 }
                             )
-                    # ไม่ลงซ้ำเข้า story ลูกที่เพิ่งดึงไปแล้ว
                     continue
 
                 for v in cur.values():
@@ -292,14 +307,35 @@ class FacebookPublicFetcher(BaseFetcher):
                     ),
                 )
                 page = context.new_page()
+
+                # ดักจับข้อมูล GraphQL ที่ Facebook โหลดเพิ่มตอนเลื่อนหน้าจอ (จะได้โพสต์ที่ 2, 3, 4... ไม่ติดแค่โพสต์ปักหมุด)
+                graphql_payloads: list[str] = []
+
+                def _on_response(resp: Any) -> None:
+                    try:
+                        if "/api/graphql" in resp.url and resp.status == 200:
+                            body_text = resp.text()
+                            if body_text and ("creation_time" in body_text or "comet_sections" in body_text):
+                                graphql_payloads.append(body_text)
+                    except Exception:
+                        pass
+
+                page.on("response", _on_response)
+
                 page.goto(url, wait_until="domcontentloaded", timeout=max(self.timeout, 30) * 1000)
                 page.wait_for_timeout(4000)
 
                 self._dismiss_popups(page)
 
-                for _ in range(3):
-                    page.mouse.wheel(0, 1600)
-                    page.wait_for_timeout(1500)
+                # เลื่อนทั้ง window.scrollTo และ mouse.wheel เพื่อกระตุ้น Facebook โหลดโพสต์ถัดไป
+                for _ in range(4):
+                    try:
+                        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+                    except Exception:
+                        pass
+                    page.mouse.wheel(0, 1800)
+                    page.wait_for_timeout(2000)
+                    self._dismiss_popups(page)
 
                 page_title = ""
                 try:
@@ -315,13 +351,17 @@ class FacebookPublicFetcher(BaseFetcher):
                     browser.close()
                     return []
 
-                # 1) ดึง <script type="application/json"> (Relay SSR JSON) ก่อน — ได้โพสต์เต็ม + เวลาจริง
+                # 1) ดึงจาก <script type="application/json"> (Relay SSR) + GraphQL XHR ที่โหลดเพิ่มตอนเลื่อนจอ
                 sjs_scripts: list[str] = page.evaluate(
                     """() => Array.from(document.querySelectorAll('script[type="application/json"]'))
                         .map(s => s.textContent || '')
                         .filter(t => t.length > 200)"""
                 )
-                sjs_items = extract_posts_from_fb_sjs_scripts(sjs_scripts, fallback_url=url, limit=limit)
+                sjs_items = extract_posts_from_fb_sjs_scripts(
+                    sjs_scripts + graphql_payloads,
+                    fallback_url=url,
+                    limit=limit,
+                )
 
                 # 2) ลองกด "ดูเพิ่มเติม" / "See more" และดึงจาก DOM ควบคู่กันเป็นตัวเสริม
                 for more_text in ("ดูเพิ่มเติม", "See more"):
@@ -388,14 +428,14 @@ class FacebookPublicFetcher(BaseFetcher):
                 browser.close()
 
             logger.info(
-                "[%s] สรุปการแกะหน้า FB: sjs_posts=%d | dom_posts=%d (sjs_scripts=%d, articles=%d, msgNodes=%d, bodyLen=%d)",
+                "[%s] สรุปการแกะหน้า FB: json_posts=%d | dom_posts=%d (sjs=%d, graphql=%d, articles=%d, msgNodes=%d)",
                 self.source_id,
                 len(sjs_items),
                 len(dom_data.get("items") or []),
                 len(sjs_scripts),
+                len(graphql_payloads),
                 dom_data.get("articlesCount", 0),
                 dom_data.get("msgCount", 0),
-                dom_data.get("bodyLen", 0),
             )
 
             seen_snippets: set[str] = set()

@@ -234,6 +234,64 @@ class TestFetchersAndStorage(unittest.TestCase):
             ["https://scontent.fbkk5-1.fna.fbcdn.net/v/t39.30808-6/poster.jpg"],
         )
 
+    def test_facebook_graphql_ndjson_multiple_stories(self):
+        line1 = json.dumps(
+            {
+                "data": {
+                    "node": {
+                        "timeline_list_feed_units": {
+                            "edges": [
+                                {
+                                    "node": {
+                                        "__typename": "Story",
+                                        "post_id": "111",
+                                        "wwwURL": "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid001",
+                                        "creation_time": 1765400000,
+                                        "message": {"text": "โพสต์ปักหมุดเก่า แนะนำสาขาวิศวกรรมคอมพิวเตอร์"},
+                                    }
+                                },
+                                {
+                                    "node": {
+                                        "__typename": "Story",
+                                        "post_id": "222",
+                                        "wwwURL": "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid002",
+                                        "creation_time": 1765500000,
+                                        "message": {"text": "ด่วน! โพสต์ใหม่ล่าสุด เปิดลงทะเบียนเรียนเทียบโอน ECP"},
+                                    }
+                                },
+                            ]
+                        }
+                    }
+                }
+            },
+            ensure_ascii=False,
+        )
+        line2 = json.dumps(
+            {
+                "data": {
+                    "node": {
+                        "__typename": "Story",
+                        "post_id": "333",
+                        "wwwURL": "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid003",
+                        "creation_time": 1765450000,
+                        "message": {"text": "กำหนดการกิจกรรมปฐมนิเทศนักศึกษาใหม่ คณะวิศวกรรมศาสตร์"},
+                    }
+                }
+            },
+            ensure_ascii=False,
+        )
+        ndjson = f"for (;;);{line1}\n{line2}"
+        items = extract_posts_from_fb_sjs_scripts(
+            [ndjson],
+            fallback_url="https://www.facebook.com/ecp.eng.rmuti.ac.th/",
+            limit=5,
+        )
+        self.assertEqual(len(items), 3)
+        # เรียงจากใหม่สุดไปเก่าสุด
+        self.assertEqual(items[0]["url"], "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid002")
+        self.assertEqual(items[1]["url"], "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid003")
+        self.assertEqual(items[2]["url"], "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid001")
+
 
 if __name__ == "__main__":
     unittest.main()
