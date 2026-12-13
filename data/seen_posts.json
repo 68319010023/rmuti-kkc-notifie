@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-13T01:04:17+00:00",
+  "updated_at": "2026-12-13T14:57:34+00:00",
   "seen_ids": {
     "eng_web:1304b54a19a5b30c": "2026-12-12T08:28:06+00:00",
     "eng_web:7d94a91ebf29aa79": "2026-12-12T08:28:06+00:00",
@@ -58,7 +58,9 @@
     "kkc_web_student:f50273a486151d6e": "2026-12-12T08:28:09+00:00",
     "fb_ecp_kkc_direct:4a9943714b7ed998": "2026-12-13T01:04:16+00:00",
     "fb_eng_kkc_direct:0281e213df864556": "2026-12-13T01:04:17+00:00",
-    "fb_rmutikkc_direct:330f46042fb407b2": "2026-12-13T01:04:17+00:00"
+    "fb_rmutikkc_direct:330f46042fb407b2": "2026-12-13T01:04:17+00:00",
+    "fb_rmutikkc_direct:626df499c8340bb4": "2026-12-13T14:57:34+00:00",
+    "kkc_web_all:57cddbfddc5f3c2e": "2026-12-13T14:57:34+00:00"
   },
   "seen_urls": {
     "https://www.eng.rmuti.ac.th/2019/?p=10060": "2026-12-12T08:28:06+00:00",
@@ -118,7 +120,9 @@
     "https://web.kkc.rmuti.ac.th/news-details/prakaasraaychuuephuumiisiththisbkhadeluuekephuueekhaasueksaat-pracchamphaakhkaarsueksaathii-2-piikaarsueksaa-2569": "2026-12-12T08:28:09+00:00",
     "https://www.facebook.com/ecp.eng.rmuti.ac.th/posts/pfbid0kM2fwnnaCmToNUBmuQVvjCgMCDW6LMdxihpyUxFF1ShhBEVgRYbYrTcUV65BJuyHl": "2026-12-13T01:04:16+00:00",
     "https://www.facebook.com/eng.rmuti.kkc/posts/pfbid0T3iXZ7gB7QrZzKKCx4ScANiLRAg2CZ96FHXEh1zY3wVoihSJrZsV9ojwg65PJri6l": "2026-12-13T01:04:17+00:00",
-    "https://www.facebook.com/Rmutikhonkaen/posts/pfbid02SLKnZr6KzHweCWDadYV8LYfUHz2V8WzXAYFrvyhZAoBPTBkRmQggM82fmE43TfENl": "2026-12-13T01:04:17+00:00"
+    "https://www.facebook.com/Rmutikhonkaen/posts/pfbid02SLKnZr6KzHweCWDadYV8LYfUHz2V8WzXAYFrvyhZAoBPTBkRmQggM82fmE43TfENl": "2026-12-13T01:04:17+00:00",
+    "https://www.facebook.com/reel/4819292901639126": "2026-12-13T14:57:34+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-cchadkaaraekhngkhanthaksa-inno-biz-demo-day-from-innovation-to-investment-pannaksueksaaaelabukhlaakrsuunwatkraelaphuuprakbkaaryukhaihm": "2026-12-13T14:57:34+00:00"
   },
   "seen_titles": {
     "นายพีระพัฒน์ แก้วบ่อ นักศึกษาสาขาวิศวกรรมอุตสาหการ ในโอกาสที่ ได้รับคัดเลือกให้ได้รับ เหรียญรางวัลเรียนดี ประ…": "2026-12-12T08:28:06+00:00",
@@ -178,6 +182,8 @@
     "ประกาศรายชื่อผู้มีสิทธิ์สอบคัดเลือกเพื่อเข้าศึกษาต่อ ประจำภาคการศึกษาที่ 2 ปีการศึกษา 2569": "2026-12-12T08:28:09+00:00",
     "นักศึกษาสหกิจฯพัฒนาระบบ ดูแลทรัพย์สินราชการ": "2026-12-13T01:04:16+00:00",
     "🧑‍🎓ประกาศรับสมัครทุนการศึกษา บริษัท ไทยโตเคน เทอร์โม จำกัด": "2026-12-13T01:04:17+00:00",
-    "📢 ถึงเวลา! เตรียมพร้อมเข้าคูหา ใช้สิทธิ์เลือกตั้งกัน! 🔹🔶🙋‍♂️🙋‍♀️": "2026-12-13T01:04:17+00:00"
+    "📢 ถึงเวลา! เตรียมพร้อมเข้าคูหา ใช้สิทธิ์เลือกตั้งกัน! 🔹🔶🙋‍♂️🙋‍♀️": "2026-12-13T01:04:17+00:00",
+    "🔶🔹มทร.อีสาน วิทยาเขตขอนแก่น จัดการแข่งขันทักษะ “inno-biz demo day : from innovation to investment” ปั้นนักศึก…": "2026-12-13T14:57:34+00:00",
+    "มทร.อีสาน วิทยาเขตขอนแก่น จัดการแข่งขันทักษะ “inno-biz demo day : from innovation to investment” ปั้นนักศึกษาและบุคลากรส": "2026-12-13T14:57:34+00:00"
   }
 }
