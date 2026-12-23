@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23T01:39:03+00:00",
+  "updated_at": "2026-12-23T08:36:38+00:00",
   "seen_ids": {
     "eng_web:1304b54a19a5b30c": "2026-12-12T08:28:06+00:00",
     "eng_web:7d94a91ebf29aa79": "2026-12-12T08:28:06+00:00",
@@ -88,7 +88,11 @@
     "kkc_web_all:19e4b10a2eae1b8e": "2026-12-18T09:22:57+00:00",
     "kkc_web_all:e230ef1ef1c45075": "2026-12-18T09:22:57+00:00",
     "kkc_web_all:13d97e4e81c34fde": "2026-12-22T07:53:36+00:00",
-    "kkc_web_all:686935da74568c9a": "2026-12-22T15:43:53+00:00"
+    "kkc_web_all:686935da74568c9a": "2026-12-22T15:43:53+00:00",
+    "kkc_web_all:3c53f169de0dc014": "2026-12-23T08:36:38+00:00",
+    "kkc_web_all:b0498286598d8d0b": "2026-12-23T08:36:38+00:00",
+    "kkc_web_all:f559a29b3dc73816": "2026-12-23T08:36:38+00:00",
+    "kkc_web_all:adc385e67ca6b3aa": "2026-12-23T08:36:38+00:00"
   },
   "seen_urls": {
     "https://www.eng.rmuti.ac.th/2019/?p=10060": "2026-12-12T08:28:06+00:00",
@@ -178,7 +182,11 @@
     "https://web.kkc.rmuti.ac.th/news-details/trwcchsbraaychuuephuumiisiththieluuektangphuunamngkhkrnaksueksaa-withyaaekhtkhnaekn-pracchampiikaarsueksaa-2570": "2026-12-18T09:22:57+00:00",
     "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-cchadthdsbmaatrthaanfiimuueaerngngaanaehngchaati-saakhaachaangekhiiynaebbekhruuengkldwykhmphiwetr-cad-radab-1": "2026-12-18T09:22:57+00:00",
     "https://web.kkc.rmuti.ac.th/news-details/epidrabsmakhrthiimngaanrunaihm-curiookids": "2026-12-22T07:53:36+00:00",
-    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-efaa-rabesdcchsmedcchphraknisthaathiraachecchaa-krmsmedcchphraethphratnraachsudaa-syaambrmraachkumaarii-1": "2026-12-22T15:43:53+00:00"
+    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-efaa-rabesdcchsmedcchphraknisthaathiraachecchaa-krmsmedcchphraethphratnraachsudaa-syaambrmraachkumaarii-1": "2026-12-22T15:43:53+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/prakaasprakwdraakhaacchaangprabprungrabbaiffaasngswaangsnaamkiilaa-dwywithiiprakwdraakhaaielkthrniks-e-bidding-cchamnwn-1-raaykaar": "2026-12-23T08:36:38+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/prakaaskhnakrrmkaarsrrhaakhnbdiikhnabrihaarthurkicchaelaethkhonolyiisaarsneths-eruueng-raaychuuephuuphaankaartrwcchsbkhunsmbatiebuuengtn": "2026-12-23T08:36:38+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-haaruue-ksthch-khabekhluuenkhwaamrwmmuuedaankaarsngesrimsiththiesriiphaaphprachaachn-mungphathnaaethkhonolyiiaelakhumkhrngsiththikhnphikaar": "2026-12-23T08:36:38+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-efaa-rabesdcchsmedcchphraknisthaathiraachecchaa-krmsmedcchphraethphratnraachsudaa-syaambrmraachkumaarii-2": "2026-12-23T08:36:38+00:00"
   },
   "seen_titles": {
     "นายพีระพัฒน์ แก้วบ่อ นักศึกษาสาขาวิศวกรรมอุตสาหการ ในโอกาสที่ ได้รับคัดเลือกให้ได้รับ เหรียญรางวัลเรียนดี ประ…": "2026-12-12T08:28:06+00:00",
@@ -266,6 +274,10 @@
     "ตรวจสอบรายชื่อผู้มีสิทธิ์เลือกตั้งผู้นำองค์กรนักศึกษา วิทยาเขตขอนแก่น ประจำปีการศึกษา 2570": "2026-12-18T09:22:57+00:00",
     "มทร.อีสาน วิทยาเขตขอนแก่น จัดทดสอบมาตรฐานฝีมือแรงงานแห่งชาติ สาขาช่างเขียนแบบเครื่องกลด้วยคอมพิวเตอร์ cad ระดับ 1": "2026-12-18T09:22:57+00:00",
     "เปิดรับสมัครทีมงานรุ่นใหม่ curiookids": "2026-12-22T07:53:36+00:00",
-    "มทร.อีสาน วิทยาเขตขอนแก่น เฝ้าฯ รับเสด็จสมเด็จพระกนิษฐาธิราชเจ้า กรมสมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี.": "2026-12-22T15:43:53+00:00"
+    "มทร.อีสาน วิทยาเขตขอนแก่น เฝ้าฯ รับเสด็จสมเด็จพระกนิษฐาธิราชเจ้า กรมสมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี.": "2026-12-22T15:43:53+00:00",
+    "ประกาศประกวดราคาจ้างปรับปรุงระบบไฟฟ้าส่องสว่างสนามกีฬา ด้วยวิธีประกวดราคาอิเล็กทรอนิกส์ (e-bidding) จำนวน 1 รายการ": "2026-12-23T08:36:38+00:00",
+    "ประกาศคณะกรรมการสรรหาคณบดีคณะบริหารธุรกิจและเทคโนโลยีสารสนเทศ เรื่อง รายชื่อผู้ผ่านการตรวจสอบคุณสมบัติเบื้องต้น": "2026-12-23T08:36:38+00:00",
+    "มทร.อีสาน วิทยาเขตขอนแก่น หารือ กสทช. ขับเคลื่อนความร่วมมือด้านการส่งเสริมสิทธิเสรีภาพประชาชน มุ่งพัฒนาเทคโนโลยีและคุ้มค": "2026-12-23T08:36:38+00:00",
+    "มทร.อีสาน วิทยาเขตขอนแก่น เฝ้าฯ รับเสด็จสมเด็จพระกนิษฐาธิราชเจ้า กรมสมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี": "2026-12-23T08:36:38+00:00"
   }
 }
