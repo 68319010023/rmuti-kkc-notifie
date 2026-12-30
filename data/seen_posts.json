@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T01:30:20+00:00",
+  "updated_at": "2026-12-30T08:34:08+00:00",
   "seen_ids": {
     "eng_web:1304b54a19a5b30c": "2026-12-12T08:28:06+00:00",
     "eng_web:7d94a91ebf29aa79": "2026-12-12T08:28:06+00:00",
@@ -101,7 +101,8 @@
     "kkc_web_all:76d3ea26d31c9704": "2026-12-29T12:14:15+00:00",
     "kkc_web_all:76e3aa5c7de73077": "2026-12-29T12:14:15+00:00",
     "kkc_web_all:806eb4d270ab6689": "2026-12-29T12:14:15+00:00",
-    "kkc_web_all:ef856ba5f839bb43": "2026-12-29T12:14:15+00:00"
+    "kkc_web_all:ef856ba5f839bb43": "2026-12-29T12:14:15+00:00",
+    "kkc_web_all:a43c56afe42cad65": "2026-12-30T08:34:08+00:00"
   },
   "seen_urls": {
     "https://www.eng.rmuti.ac.th/2019/?p=10060": "2026-12-12T08:28:06+00:00",
@@ -204,7 +205,8 @@
     "https://web.kkc.rmuti.ac.th/news-details/epliiynaeplngprakaasraaychuuephuuchnakaaresnraakhaa": "2026-12-29T12:14:15+00:00",
     "https://web.kkc.rmuti.ac.th/news-details/aacchaarysaakhaawichaaphaasaaaithykhwaaraangwalprakwdkhlipwidiio-tiktok-ngaanaihmkhnaekn-2569": "2026-12-29T12:14:15+00:00",
     "https://web.kkc.rmuti.ac.th/news-details/prakaasraaychuuephuumiisiththisbkhadeluuekbukhkhlephuuecchaangepnluukcchaangenginraayaid-saaysnabsnun-tamaehnng-chaangethkhnikh-sangkadkhnakhrusaastrutsaahkrrm-saakhaaethkhonolyiiutsaahkaar-1": "2026-12-29T12:14:15+00:00",
-    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-sngthiimnakwicchay-rmuti-smart-iot-rwmkhabekhluuenokhrngkaarsraangngaan-sraangaachiiph-echuuemoyngekhruuekhaaykhwaamrwmmuueephuuephathnaachumchnyaangyangyuuen": "2026-12-29T12:14:15+00:00"
+    "https://web.kkc.rmuti.ac.th/news-details/mthriisaan-withyaaekhtkhnaekn-sngthiimnakwicchay-rmuti-smart-iot-rwmkhabekhluuenokhrngkaarsraangngaan-sraangaachiiph-echuuemoyngekhruuekhaaykhwaamrwmmuueephuuephathnaachumchnyaangyangyuuen": "2026-12-29T12:14:15+00:00",
+    "https://web.kkc.rmuti.ac.th/news-details/prakaasraaychuuephuuphaankaarthdsbmaatrthaanfiimuueaerngngaanaehngchaati-saakhaachaangekhiiynaebbekhruuengkldwykhmphiwetr-cad-radab-1": "2026-12-30T08:34:08+00:00"
   },
   "seen_titles": {
     "นายพีระพัฒน์ แก้วบ่อ นักศึกษาสาขาวิศวกรรมอุตสาหการ ในโอกาสที่ ได้รับคัดเลือกให้ได้รับ เหรียญรางวัลเรียนดี ประ…": "2026-12-12T08:28:06+00:00",
@@ -305,6 +307,7 @@
     "เปลี่ยนแปลงประกาศรายชื่อผู้ชนะการเสนอราคา": "2026-12-29T12:14:15+00:00",
     "อาจารย์สาขาวิชาภาษาไทยคว้ารางวัลประกวดคลิปวิดีโอ tiktok “งานไหมขอนแก่น 2569”": "2026-12-29T12:14:15+00:00",
     "ประกาศรายชื่อผู้มีสิทธิสอบคัดเลือกบุคคลเพื่อจ้างเป็นลูกจ้างเงินรายได้ สายสนับสนุน ตำแหน่ง ช่างเทคนิค. สังกัดคณะครุศาสตร์": "2026-12-29T12:14:15+00:00",
-    "มทร.อีสาน วิทยาเขตขอนแก่น ส่งทีมนักวิจัย rmuti smart iot ร่วมขับเคลื่อนโครงการสร้างงาน สร้างอาชีพ เชื่อมโยงเครือข่ายความ": "2026-12-29T12:14:15+00:00"
+    "มทร.อีสาน วิทยาเขตขอนแก่น ส่งทีมนักวิจัย rmuti smart iot ร่วมขับเคลื่อนโครงการสร้างงาน สร้างอาชีพ เชื่อมโยงเครือข่ายความ": "2026-12-29T12:14:15+00:00",
+    "ประกาศรายชื่อผู้ผ่านการทดสอบมาตรฐานฝีมือแรงงานแห่งชาติ สาขาช่างเขียนแบบเครื่องกลด้วยคอมพิวเตอร์ cad ระดับ 1": "2026-12-30T08:34:08+00:00"
   }
 }
